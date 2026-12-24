@@ -1,0 +1,13 @@
+{
+  "name": "rubika-downloader-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check api/health.js && node --check api/setup.js && node --check api/rubika/webhook.js && node --check lib/rubika.js && node --check lib/media.js"
+  }
+}
