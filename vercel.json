@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/rubika/webhook.js": {
+      "maxDuration": 300
+    },
+    "api/setup.js": {
+      "maxDuration": 30
+    }
+  }
+}
