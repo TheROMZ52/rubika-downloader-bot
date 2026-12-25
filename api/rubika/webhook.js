@@ -23,7 +23,13 @@ function extractUrl(text) {
 
 async function dispatchExtraction(url, chatId, replyTo) {
   const token = process.env.GH_ACTIONS_TOKEN;
-  if (!token) throw new Error("اجرای موتور دانلود موقتاً تنظیم نشده است.");
+  const keyHex = process.env.GH_ACTIONS_PAYLOAD_KEY || "";
+  if (!token || !/^[a-f0-9]{64}$/i.test(keyHex)) throw new Error("اجرای موتور دانلود موقتاً تنظیم نشده است.");
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", Buffer.from(keyHex, "hex"), iv);
+  const plain = Buffer.from(JSON.stringify({ url, chat_id: chatId, reply_to: replyTo || "" }));
+  const encrypted = Buffer.concat([cipher.update(plain), cipher.final()]);
+  const payload = [iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), encrypted.toString("base64url")].join(".");
 
   const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/${GITHUB_WORKFLOW}/dispatches`, {
     method: "POST",
@@ -36,7 +42,7 @@ async function dispatchExtraction(url, chatId, replyTo) {
     },
     body: JSON.stringify({
       ref: "feat/social-media-extraction",
-      inputs: { url, chat_id: chatId, reply_to: replyTo || "" }
+      inputs: { payload }
     }),
     signal: AbortSignal.timeout(15000)
   });
