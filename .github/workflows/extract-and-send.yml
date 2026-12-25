@@ -3,17 +3,9 @@ name: Extract and send media
 on:
   workflow_dispatch:
     inputs:
-      url:
-        description: Public Instagram, YouTube or TikTok URL
+      payload:
+        description: Encrypted download request
         required: true
-        type: string
-      chat_id:
-        description: Rubika chat ID
-        required: true
-        type: string
-      reply_to:
-        description: Optional Rubika message ID
-        required: false
         type: string
 
 permissions:
@@ -36,8 +28,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check yt-dlp
       - name: Extract and send to Rubika
         env:
-          MEDIA_URL: ${{ inputs.url }}
-          CHAT_ID: ${{ inputs.chat_id }}
-          REPLY_TO: ${{ inputs.reply_to }}
+          ENCRYPTED_PAYLOAD: ${{ inputs.payload }}
+          GH_ACTIONS_PAYLOAD_KEY: ${{ secrets.GH_ACTIONS_PAYLOAD_KEY }}
           RUBIKA_BOT_TOKEN: ${{ secrets.RUBIKA_BOT_TOKEN }}
         run: node scripts/actions-extract-send.js
