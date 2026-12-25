@@ -3,10 +3,21 @@
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const { spawn } = require("node:child_process");
 const { sendText, sendUploadedFile } = require("../lib/rubika");
 
 const MAX_BYTES = 45 * 1024 * 1024;
+
+function decryptPayload(value, keyHex) {
+  if (!/^[a-f0-9]{64}$/i.test(keyHex || "")) throw new Error("کلید رمزگشایی در GitHub Actions تنظیم نشده است.");
+  const [ivText, tagText, encryptedText] = String(value || "").split(".");
+  if (!ivText || !tagText || !encryptedText) throw new Error("درخواست رمزگذاری‌شده معتبر نیست.");
+  const decipher = crypto.createDecipheriv("aes-256-gcm", Buffer.from(keyHex, "hex"), Buffer.from(ivText, "base64url"));
+  decipher.setAuthTag(Buffer.from(tagText, "base64url"));
+  const plain = Buffer.concat([decipher.update(Buffer.from(encryptedText, "base64url")), decipher.final()]).toString("utf8");
+  return JSON.parse(plain);
+}
 const ALLOWED = new Set(["youtube.com", "youtu.be", "instagram.com", "tiktok.com"]);
 
 function validateUrl(value) {
@@ -59,13 +70,15 @@ function extract(url, dir) {
 
 async function main() {
   const token = process.env.RUBIKA_BOT_TOKEN;
-  const chatId = process.env.CHAT_ID;
-  const replyTo = process.env.REPLY_TO || undefined;
-  if (!token || !chatId) throw new Error("تنظیمات امن ربات در GitHub Actions کامل نیست.");
+  if (!token) throw new Error("توکن ربات در GitHub Actions تنظیم نشده است.");
+  const request = decryptPayload(process.env.ENCRYPTED_PAYLOAD, process.env.GH_ACTIONS_PAYLOAD_KEY);
+  const chatId = String(request.chat_id || "");
+  const replyTo = request.reply_to ? String(request.reply_to) : undefined;
+  if (!chatId) throw new Error("شناسهٔ گفت‌وگوی روبیکا در درخواست وجود ندارد.");
 
   let dir;
   try {
-    const url = validateUrl(process.env.MEDIA_URL || "");
+    const url = validateUrl(String(request.url || ""));
     dir = await fs.mkdtemp(path.join(os.tmpdir(), "rubika-actions-"));
     const file = await extract(url, dir);
     const stat = await fs.stat(file);
