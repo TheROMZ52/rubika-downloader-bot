@@ -64,9 +64,13 @@ function extract(url, dir) {
           exitCode: code,
           diagnostic: diagnostic || "No diagnostic output"
         }));
-        reject(new Error(stderr.includes("No video formats")
-          ? "ویدئوی عمومیِ قابل‌دسترسی پیدا نشد."
-          : "استخراج ناموفق بود؛ ممکن است لینک خصوصی، حذف‌شده یا پشتیبانی‌نشده باشد."));
+        if (/Sign in to confirm|not a bot|confirm you.re not a bot/i.test(stderr)) {
+          reject(new Error("یوتیوب دسترسی خودکار این سرور را مسدود کرده است؛ فعلاً دانلود این لینک از یوتیوب در دسترس نیست. لینک عمومی از اینستاگرام یا تیک‌تاک را امتحان کن."));
+        } else if (/No video formats/i.test(stderr)) {
+          reject(new Error("ویدئوی عمومیِ قابل‌دسترسی پیدا نشد."));
+        } else {
+          reject(new Error("استخراج ناموفق بود؛ ممکن است لینک خصوصی، حذف‌شده یا پشتیبانی‌نشده باشد."));
+        }
         return;
       }
       const file = stdout.trim().split("\n").filter(Boolean).at(-1);
