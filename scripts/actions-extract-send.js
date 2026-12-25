@@ -53,6 +53,17 @@ function extract(url, dir) {
     child.on("close", (code) => {
       clearTimeout(timer);
       if (code !== 0) {
+        const diagnostic = stderr
+          .split(/\\r?\\n/)
+          .filter((line) => /ERROR|HTTP Error|Unable to|Unsupported URL|No video formats|Private video|Video unavailable|Sign in|not available|Requested format/i.test(line))
+          .join(" | ")
+          .replace(/https?:\\/\\/[^\\s"'<>]+/gi, "[URL]")
+          .replace(/[\\u0000-\\u001f\\u007f]/g, " ")
+          .slice(-1200);
+        console.error("[extractor] yt-dlp failed", JSON.stringify({
+          exitCode: code,
+          diagnostic: diagnostic || "No diagnostic output"
+        }));
         reject(new Error(stderr.includes("No video formats")
           ? "ویدئوی عمومیِ قابل‌دسترسی پیدا نشد."
           : "استخراج ناموفق بود؛ ممکن است لینک خصوصی، حذف‌شده یا پشتیبانی‌نشده باشد."));
