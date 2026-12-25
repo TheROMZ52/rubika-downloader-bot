@@ -36,7 +36,7 @@ function extract(url, dir) {
       "--no-playlist", "--no-warnings", "--no-progress", "--no-part",
       "--restrict-filenames", "--age-limit", "17", "--max-filesize", "45M",
       "--socket-timeout", "20", "--retries", "1", "--fragment-retries", "1",
-      "-f", "best[ext=mp4][filesize<=45M]/best[height<=720][ext=mp4]/best[filesize<=45M]",
+      "-f", "best[filesize<=45M][ext=mp4]/best[filesize_approx<=45M][ext=mp4]/best[ext=mp4]/best",
       "-o", path.join(dir, "%(id)s.%(ext)s"),
       "--print", "after_move:filepath", url
     ];
