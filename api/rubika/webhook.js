@@ -5,6 +5,8 @@ const { sendText, sendUploadedFile } = require("../../lib/rubika");
 const { fetchMedia, platformName } = require("../../lib/media");
 
 const EXTRACTABLE_PLATFORMS = new Set(["اینستاگرام", "یوتیوب", "تیک‌تاک"]);
+const GITHUB_REPO = "TheROMZ52/rubika-downloader-bot";
+const GITHUB_WORKFLOW = "extract-and-send.yml";
 const MAX_EXTRACTED_BYTES = 45 * 1024 * 1024;
 
 function safeEqual(left, right) {
@@ -19,44 +21,30 @@ function extractUrl(text) {
   return match ? match[0].replace(/[)\]}>,.!؟?؛،]+$/u, "") : null;
 }
 
-async function fetchExtractedMedia(url) {
-  const base = process.env.EXTRACTOR_URL;
-  const secret = process.env.EXTRACTOR_SECRET;
-  if (!base || !secret) throw new Error("موتور استخراج هنوز روی سرور تنظیم نشده است.");
+async function dispatchExtraction(url, chatId, replyTo) {
+  const token = process.env.GH_ACTIONS_TOKEN;
+  if (!token) throw new Error("اجرای موتور دانلود موقتاً تنظیم نشده است.");
 
-  const endpoint = new URL("/extract", base);
-  if (endpoint.protocol !== "https:") throw new Error("آدرس موتور استخراج باید HTTPS باشد.");
-
-  const response = await fetch(endpoint, {
+  const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/${GITHUB_WORKFLOW}/dispatches`, {
     method: "POST",
     headers: {
+      "accept": "application/vnd.github+json",
+      "authorization": `Bearer ${token}`,
+      "x-github-api-version": "2022-11-28",
       "content-type": "application/json",
-      authorization: `Bearer ${secret}`
+      "user-agent": "RubikaDownloaderBot"
     },
-    body: JSON.stringify({ url }),
-    signal: AbortSignal.timeout(250000)
+    body: JSON.stringify({
+      ref: "feat/social-media-extraction",
+      inputs: { url, chat_id: chatId, reply_to: replyTo || "" }
+    }),
+    signal: AbortSignal.timeout(15000)
   });
 
-  if (!response.ok) {
-    let detail = "استخراج از این لینک ممکن نشد.";
-    try {
-      const data = await response.json();
-      if (typeof data.error === "string") detail = data.error.slice(0, 180);
-    } catch {}
-    throw new Error(detail);
+  if (response.status !== 204) {
+    console.error("[rubika-webhook] GitHub Actions dispatch failed:", response.status);
+    throw new Error("ارسال درخواست به موتور دانلود ناموفق بود.");
   }
-
-  const size = Number(response.headers.get("content-length") || 0);
-  if (size > MAX_EXTRACTED_BYTES) throw new Error("حجم فایل از محدودیت بات بیشتر است.");
-
-  const buffer = Buffer.from(await response.arrayBuffer());
-  if (!buffer.length || buffer.length > MAX_EXTRACTED_BYTES) {
-    throw new Error("حجم یا محتوای فایل قابل‌قبول نیست.");
-  }
-
-  const fileName = response.headers.get("x-media-filename") || "media.mp4";
-  const mimeType = (response.headers.get("content-type") || "video/mp4").split(";")[0].trim();
-  return { buffer, fileName, mimeType, size: buffer.length };
 }
 
 module.exports = async function handler(req, res) {
@@ -122,8 +110,9 @@ module.exports = async function handler(req, res) {
         await sendText(token, chatId, `در حال حاضر استخراج از ${platform} پشتیبانی نمی‌شه.`, replyTo);
         return res.status(200).json({ ok: true });
       }
-      await sendText(token, chatId, `لینک ${platform} دریافت شد؛ دارم ویدئوی عمومی رو آماده می‌کنم…`, replyTo);
-      media = await fetchExtractedMedia(url);
+      await sendText(token, chatId, `لینک ${platform} دریافت شد؛ درخواست دانلود ثبت شد. بعد از آماده‌شدن، فایل همین‌جا ارسال می‌شه.`, replyTo);
+      await dispatchExtraction(url, chatId, replyTo);
+      return res.status(200).json({ ok: true, queued: true });
     } else {
       await sendText(token, chatId, "لینک مستقیم فایل دریافت شد؛ دارم بررسی و آماده‌اش می‌کنم…", replyTo);
       media = await fetchMedia(url);
