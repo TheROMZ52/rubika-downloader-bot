@@ -18,9 +18,7 @@ jobs:
     steps:
       - name: Request GitHub OIDC token
         id: oidc
-        env:
-          ACTIONS_ID_TOKEN_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
-          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
+        shell: bash
         run: |
           set -euo pipefail
           response="$(curl --fail --silent --show-error \
@@ -34,6 +32,7 @@ jobs:
         env:
           OIDC_TOKEN: ${{ steps.oidc.outputs.token }}
           SETUP_URL: https://rubika-downloader-bot.vercel.app/api/setup-github
+        shell: bash
         run: |
           set -euo pipefail
           curl --fail-with-body --silent --show-error \
