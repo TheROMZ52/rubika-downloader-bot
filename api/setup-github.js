@@ -25,7 +25,7 @@ async function getSigningKey(kid) {
     const data = await response.json();
     jwksCache = { keys: data.keys || [], expiresAt: Date.now() + 5 * 60 * 1000 };
   }
-  const jwk = jwksCache.keys.find((key) => key.kid === kid && key.kty === "RSA" && key.use === "sig");
+  const jwk = jwksCache.keys.find((key) => key.kid === kid && key.kty === "RSA");
   if (!jwk) throw new Error("Unknown GitHub signing key");
   return crypto.createPublicKey({ key: jwk, format: "jwk" });
 }
