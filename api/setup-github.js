@@ -7,7 +7,7 @@ const ISSUER = "https://token.actions.githubusercontent.com";
 const AUDIENCE = "rubika-downloader-bot-setup";
 const REPOSITORY = "TheROMZ52/rubika-downloader-bot";
 const REPOSITORY_ID = "1510543891";
-const SUBJECT = "repo:TheROMZ52/rubika-downloader-bot:ref:refs/heads/main";
+const SUBJECT = "repo:TheROMZ52@246321720/rubika-downloader-bot@1510543891:ref:refs/heads/main";
 const WORKFLOW_REF = "TheROMZ52/rubika-downloader-bot/.github/workflows/register-rubika-webhook.yml@refs/heads/main";
 let jwksCache = { expiresAt: 0, keys: [] };
 
