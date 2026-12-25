@@ -54,11 +54,11 @@ function extract(url, dir) {
       clearTimeout(timer);
       if (code !== 0) {
         const diagnostic = stderr
-          .split(/\\r?\\n/)
+          .split(/\r?\n/)
           .filter((line) => /ERROR|HTTP Error|Unable to|Unsupported URL|No video formats|Private video|Video unavailable|Sign in|not available|Requested format/i.test(line))
           .join(" | ")
-          .replace(/https?:\\/\\/[^\\s"'<>]+/gi, "[URL]")
-          .replace(/[\\u0000-\\u001f\\u007f]/g, " ")
+          .replace(/https?:\/\/[^\s"'<>]+/gi, "[URL]")
+          .replace(/[\u0000-\u001f\u007f]/g, " ")
           .slice(-1200);
         console.error("[extractor] yt-dlp failed", JSON.stringify({
           exitCode: code,
