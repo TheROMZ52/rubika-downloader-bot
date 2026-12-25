@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check JavaScript syntax
+        run: node --check api/rubika/webhook.js && node --check scripts/actions-extract-send.js && node --check lib/rubika.js
       - name: Install yt-dlp
         run: python -m pip install --disable-pip-version-check yt-dlp
       - name: Extract and send to Rubika
