@@ -36,7 +36,7 @@ function extract(url, dir) {
       "--no-playlist", "--no-warnings", "--no-progress", "--no-part",
       "--restrict-filenames", "--age-limit", "17", "--max-filesize", "45M",
       "--socket-timeout", "20", "--retries", "1", "--fragment-retries", "1",
-      "-f", "best[ext=mp4][filesize<=45M]/best[height<=720][ext=mp4]/best[filesize<=45M]",
+      "-f", "best[filesize<=45M][ext=mp4]/best[filesize_approx<=45M][ext=mp4]/best[ext=mp4]/best",
       "-o", path.join(dir, "%(id)s.%(ext)s"),
       "--print", "after_move:filepath", url
     ];
@@ -53,9 +53,24 @@ function extract(url, dir) {
     child.on("close", (code) => {
       clearTimeout(timer);
       if (code !== 0) {
-        reject(new Error(stderr.includes("No video formats")
-          ? "ویدئوی عمومیِ قابل‌دسترسی پیدا نشد."
-          : "استخراج ناموفق بود؛ ممکن است لینک خصوصی، حذف‌شده یا پشتیبانی‌نشده باشد."));
+        const diagnostic = stderr
+          .split(/\r?\n/)
+          .filter((line) => /ERROR|HTTP Error|Unable to|Unsupported URL|No video formats|Private video|Video unavailable|Sign in|not available|Requested format/i.test(line))
+          .join(" | ")
+          .replace(/https?:\/\/[^\s"'<>]+/gi, "[URL]")
+          .replace(/[\u0000-\u001f\u007f]/g, " ")
+          .slice(-1200);
+        console.error("[extractor] yt-dlp failed", JSON.stringify({
+          exitCode: code,
+          diagnostic: diagnostic || "No diagnostic output"
+        }));
+        if (/Sign in to confirm|not a bot|confirm you.re not a bot/i.test(stderr)) {
+          reject(new Error("یوتیوب دسترسی خودکار این سرور را مسدود کرده است؛ فعلاً دانلود این لینک از یوتیوب در دسترس نیست. لینک عمومی از اینستاگرام یا تیک‌تاک را امتحان کن."));
+        } else if (/No video formats/i.test(stderr)) {
+          reject(new Error("ویدئوی عمومیِ قابل‌دسترسی پیدا نشد."));
+        } else {
+          reject(new Error("استخراج ناموفق بود؛ ممکن است لینک خصوصی، حذف‌شده یا پشتیبانی‌نشده باشد."));
+        }
         return;
       }
       const file = stdout.trim().split("\n").filter(Boolean).at(-1);
