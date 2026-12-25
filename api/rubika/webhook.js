@@ -7,7 +7,6 @@ const { fetchMedia, platformName } = require("../../lib/media");
 const EXTRACTABLE_PLATFORMS = new Set(["اینستاگرام", "یوتیوب", "تیک‌تاک"]);
 const GITHUB_REPO = "TheROMZ52/rubika-downloader-bot";
 const GITHUB_WORKFLOW = "extract-and-send.yml";
-const MAX_EXTRACTED_BYTES = 45 * 1024 * 1024;
 
 function safeEqual(left, right) {
   if (typeof left !== "string" || typeof right !== "string") return false;
