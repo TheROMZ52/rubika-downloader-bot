@@ -137,8 +137,9 @@ module.exports = async function handler(req, res) {
     const safeText = messageText.length > 220 ? messageText.slice(0, 220) : messageText;
     try {
       await sendText(token, chatId, `دانلود انجام نشد: ${safeText}`);
-    } catch {
-      console.error("[rubika-webhook] Could not send failure notice");
+    } catch (sendError) {
+      const sendMessage = sendError instanceof Error ? sendError.message : "Unknown Rubika send error";
+      console.error("[rubika-webhook] Could not send failure notice:", sendMessage.slice(0, 220));
     }
   }
 
