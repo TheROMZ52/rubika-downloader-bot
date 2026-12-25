@@ -8,6 +8,6 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check api/health.js && node --check api/setup.js && node --check api/rubika/webhook.js && node --check lib/rubika.js && node --check lib/media.js"
+    "check": "node --check api/health.js && node --check api/setup.js && node --check api/rubika/webhook.js && node --check lib/rubika.js && node --check lib/media.js && node --check extractor/server.js && node --check scripts/actions-extract-send.js"
   }
 }
